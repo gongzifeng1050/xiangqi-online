@@ -1,0 +1,96 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: xiangqi-mysql-v2
+    restart: unless-stopped
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?请先 export MYSQL_ROOT_PASSWORD 环境变量}"
+      MYSQL_DATABASE: xiangqi
+      MYSQL_USER: xiangqi
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD:?请先 export MYSQL_PASSWORD 环境变量}"
+      TZ: Asia/Shanghai
+    volumes:
+      - xiangqi-mysql-data:/var/lib/mysql
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Redis：承载会话、限流计数与积分缓存等「可序列化共享状态」。
+  # 宿主端口 6380 避开本机已有的 seckill-redis(6379)；容器内仍为标准 6379。
+  redis:
+    image: redis:7.2-alpine
+    container_name: xiangqi-redis-v2
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    environment:
+      TZ: Asia/Shanghai
+    volumes:
+      - xiangqi-redis-data:/data
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # RocketMQ 名字服务：生产者/消费者通过它发现 broker。
+  namesrv:
+    image: apache/rocketmq:5.3.0
+    container_name: xiangqi-rocketmq-namesrv
+    restart: unless-stopped
+    ports:
+      - "9876:9876"
+    environment:
+      TZ: Asia/Shanghai
+    command: ["nameserver"]
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 3 bash -c 'echo > /dev/tcp/127.0.0.1/9876'"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  # RocketMQ broker：开启自动建 topic；brokerIP1 必须设为「客户端可达的地址」。
+  # 单机部署（客户端与 broker 同宿主机）默认 127.0.0.1；
+  # 若客户端在另一台机器，用环境变量覆盖为服务器内网 IP：
+  #   ROCKETMQ_BROKER_IP=10.0.0.5 docker compose up -d
+  broker:
+    image: apache/rocketmq:5.3.0
+    container_name: xiangqi-rocketmq-broker
+    restart: unless-stopped
+    depends_on:
+      namesrv:
+        condition: service_healthy
+    ports:
+      - "10911:10911"
+      - "10909:10909"
+      - "10912:10912"
+    environment:
+      TZ: Asia/Shanghai
+      BROKER_IP: ${ROCKETMQ_BROKER_IP:-127.0.0.1}
+    volumes:
+      - ./rocketmq-broker.conf:/home/rocketmq/rocketmq-5.3.0/conf/broker.conf:ro
+    command:
+      - sh
+      - -c
+      - |
+        sed "s|^brokerIP1 = .*|brokerIP1 = $$BROKER_IP|" /home/rocketmq/rocketmq-5.3.0/conf/broker.conf > /tmp/broker.conf
+        exec ./mqbroker -n namesrv:9876 -c /tmp/broker.conf
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 3 bash -c 'echo > /dev/tcp/127.0.0.1/10911'"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  xiangqi-mysql-data:
+  xiangqi-redis-data:

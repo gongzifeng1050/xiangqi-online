@@ -1,0 +1,1167 @@
+{
+  "info": {
+    "name": "楚汉棋局 v5 · 演示账号/公开大厅/邀请码对战 验收集合",
+    "description": "按顺序执行：先演示账号登录，再体验公开大厅加入与私密邀请码加入，并验证第三人不可进入。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8082"
+    },
+    {
+      "key": "tokenA",
+      "value": ""
+    },
+    {
+      "key": "tokenB",
+      "value": ""
+    },
+    {
+      "key": "idA",
+      "value": ""
+    },
+    {
+      "key": "idB",
+      "value": ""
+    },
+    {
+      "key": "gameId",
+      "value": ""
+    },
+    {
+      "key": "inviteCode",
+      "value": ""
+    },
+    {
+      "key": "tokenDemoA",
+      "value": ""
+    },
+    {
+      "key": "tokenDemoB",
+      "value": ""
+    },
+    {
+      "key": "tokenDemoC",
+      "value": ""
+    },
+    {
+      "key": "publicGameId",
+      "value": ""
+    },
+    {
+      "key": "privateGameId",
+      "value": ""
+    },
+    {
+      "key": "privateCode",
+      "value": ""
+    },
+    {
+      "key": "pveGameId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. 健康检查",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/health"
+        }
+      }
+    },
+    {
+      "name": "1. 用户A注册",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/auth/register"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"username\": \"楚河棋手甲\", \"password\": \"111111\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "  var j = pm.response.json();",
+              "  pm.collectionVariables.set('tokenA', j.token);",
+              "  pm.collectionVariables.set('idA', j.user.id);",
+              "  pm.test('返回唯一ID', function () { pm.expect(j.user.id).to.match(/^U[A-Z2-9]{9}$/); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. 重名注册被拒（409，用户名全局唯一）",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/auth/register"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"username\": \"楚河棋手甲\", \"password\": \"333333\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('重名注册返回 409', function(){ pm.response.to.have.status(409); });",
+              "pm.test('返回错误提示', function(){ pm.expect(pm.response.json().error).to.include('占用'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2b. 用户B注册（不同用户名，供后续用例）",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/auth/register"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"username\": \"楚河棋手乙\", \"password\": \"222222\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "  var j = pm.response.json();",
+              "  pm.collectionVariables.set('tokenB', j.token);",
+              "  pm.collectionVariables.set('idB', j.user.id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. 用户A用ID登录（模拟刷新）",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/auth/login"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"{{idA}}\", \"password\": \"111111\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 200) pm.collectionVariables.set('tokenA', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. 错误密码被拒",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/auth/login"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"{{idA}}\", \"password\": \"999999\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('401', function () { pm.response.to.have.status(401); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. 未登录访问被拒",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/games"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"mode\": \"pvp\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('401', function () { pm.response.to.have.status(401); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. 用户A改用户名",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/users/me/nickname"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nickname\": \"弈秋甲\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "6b. 改名为已占用用户名被拒（409）",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/users/me/nickname"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nickname\": \"梅西\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('撞名改名返回 409', function(){ pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. 用户A创建对局",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/games"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"mode\": \"pvp\", \"side\": \"red\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "  var j = pm.response.json();",
+              "  pm.collectionVariables.set('gameId', j.gameId);",
+              "  pm.collectionVariables.set('inviteCode', j.inviteCode);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. 刷新恢复：读取同一对局",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/games/{{gameId}}/state"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('对局仍存在', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. 用户B凭邀请码加入",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenB}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/games/join"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"code\": \"{{inviteCode}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "10. 红方走棋",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/games/{{gameId}}/move"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"from\": [1, 7], \"to\": [4, 7]}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "11. 智能提示（黑方）",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenB}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/games/{{gameId}}/hint"
+        }
+      }
+    },
+    {
+      "name": "12. 规则落点提示",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenB}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/games/{{gameId}}/explain?x=7&y=0"
+        }
+      }
+    },
+    {
+      "name": "13. 刷新恢复：走子记录仍在",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/games/{{gameId}}/state"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('至少一步棋', function () { pm.expect(pm.response.json().moves.length).to.be.at.least(1); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14.5 免邀请码恢复：查询进行中对局",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/games/active"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('返回进行中对局或空对象', function () {",
+              "  pm.response.to.have.status(200);",
+              "  var j = pm.response.json();",
+              "  pm.expect(j).to.have.property('game');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. MySQL 库表统计",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/db/stats"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('MySQL 驱动', function () { pm.expect(pm.response.json().driver).to.eql('mysql'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A1. 演示登录 弈秋",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/auth/login"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"UDEMO00001\", \"password\": \"123456\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"弈秋登录成功\", function () { pm.response.to.have.status(200); });",
+              "pm.collectionVariables.set('tokenDemoA', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A2. 演示登录 梅西",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/auth/login"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"UDEMO00002\", \"password\": \"123456\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"梅西登录成功\", function () { pm.response.to.have.status(200); });",
+              "pm.collectionVariables.set('tokenDemoB', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A3. 演示登录 C罗",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/auth/login"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"UDEMO00003\", \"password\": \"123456\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"C罗登录成功\", function () { pm.response.to.have.status(200); });",
+              "pm.collectionVariables.set('tokenDemoC', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A4. 查看公开对局大厅（梅西视角）",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenDemoB}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/games/lobby"
+        }
+      }
+    },
+    {
+      "name": "A5. 弈秋创建公开双人对局（无需邀请码）",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenDemoA}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/games"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"mode\": \"pvp\", \"side\": \"red\", \"requireCode\": false}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('创建成功', function () { pm.response.to.have.status(200); });",
+              "pm.collectionVariables.set('publicGameId', pm.response.json().gameId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A6. 梅西从大厅按 gameId 加入公开局",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenDemoB}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/games/join"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"gameId\": \"{{publicGameId}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('加入成功', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A7. C罗再加入公开局（应失败 409：第三人）",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenDemoC}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/games/join"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"gameId\": \"{{publicGameId}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('第三人被拒绝', function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A8. 弈秋创建私密双人对局（需要邀请码）",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenDemoA}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/games"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"mode\": \"pvp\", \"side\": \"red\", \"requireCode\": true}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('创建成功', function () { pm.response.to.have.status(200); });",
+              "pm.collectionVariables.set('privateGameId', pm.response.json().gameId);",
+              "pm.collectionVariables.set('privateCode', pm.response.json().inviteCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A9. C罗凭邀请码加入私密局",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenDemoC}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/games/join"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"code\": \"{{privateCode}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('凭码加入成功', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A10. 梅西再凭邀请码加入（应失败 409：第三人）",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenDemoB}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/games/join"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"code\": \"{{privateCode}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('第三人被拒绝', function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "B1. 走子方悔棋（需先登录并走子）",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/games/{{activeGameId}}/undo"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('接口返回 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "B2. PVE 悔棋（撤回己方与电脑两步）",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/games/{{pveGameId}}/undo"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('接口返回 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C1. 演示账号A登录（积分测试前置）",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/auth/login"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"UDEMO00001\", \"password\": \"123456\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('登录 200', function(){ pm.response.to.have.status(200); });",
+              "if (pm.response.code === 200) pm.collectionVariables.set('tokenDemoA', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C2. 每日签到 +1（发送 RocketMQ 事件，同日仅一次）",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenDemoA}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/points/signin"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('接口返回 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('签到返回 accepted 或 already', function(){ var j=pm.response.json(); pm.expect(['accepted','already']).to.include(j.status); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C3. 查询积分与签到状态（Redis 优先，MySQL 兜底）",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenDemoA}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/points/me"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('接口返回 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('返回积分与统计字段', function(){ var j=pm.response.json(); pm.expect(j).to.have.property('points'); pm.expect(j).to.have.property('signedToday'); pm.expect(j).to.have.property('wins'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C4. 积分排行榜 Top5（按积分降序）",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenDemoA}}",
+            "type": "string"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/points/leaderboard",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "points",
+            "leaderboard"
+          ]
+        },
+        "description": "需登录。返回 leaderboard 数组，按 points 降序、wins 次之、userId 兜底，最多5条。"
+      },
+      "response": []
+    }
+  ]
+}

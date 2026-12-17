@@ -1,0 +1,23 @@
+# 构建产物与依赖
+server-java/target/
+client/node_modules/
+client/dist/
+_deprecated-node-server/
+
+# 本地配置与日志
+*.log
+.DS_Store
+.env
+.env.local
+
+# 数据库备份（含真实用户数据与密码哈希，绝不入库）
+scripts/backups/
+
+# Office 文档与临时锁文件
+*.docx
+~$*
+
+# PID 文件
+*.pid
+
+# 说明：MySQL 数据位于 Docker 命名卷，不在代码目录内，无需忽略数据文件
